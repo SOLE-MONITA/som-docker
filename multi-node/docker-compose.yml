@@ -1,0 +1,223 @@
+# Som App Copyright (C) 2017, Som Inc. (License GPLv2)
+services:
+  som.master:
+    image: som/som-manager:5.0.0
+    hostname: som.master
+    restart: always
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 655360
+        hard: 655360
+    ports:
+      - "1515:1515"
+      - "514:514/udp"
+      - "55000:55000"
+    environment:
+      - SOM_INDEXER_HOSTS=som1.indexer:9200,som2.indexer:9200,som3.indexer:9200
+      - SOM_NODE_NAME=master
+      - SOM_NODE_TYPE=master
+      - SOM_CLUSTER_BIND_ADDR=0.0.0.0
+      - SOM_CLUSTER_NODES=som.master
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=admin
+      - API_USERNAME=som-wui
+      - API_PASSWORD=MyS3cr37P450r.*-
+    volumes:
+      - master-som-api-configuration:/var/ossec/api/configuration
+      - master-som-etc:/var/ossec/etc
+      - master-som-logs:/var/ossec/logs
+      - master-som-queue:/var/ossec/queue
+      - master-som-var-multigroups:/var/ossec/var/multigroups
+      - master-som-active-response:/var/ossec/active-response/bin
+      - master-som-wodles:/var/ossec/wodles
+      - ./som-certificates/root-ca.pem:/etc/ssl/root-ca.pem
+      - ./som-certificates/som.master.pem:/etc/ssl/filebeat.pem
+      - ./som-certificates/som.master-key.pem:/etc/ssl/filebeat.key
+  som.worker:
+    image: som/som-manager:5.0.0
+    hostname: som.worker
+    restart: always
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 655360
+        hard: 655360
+    environment:
+      - SOM_INDEXER_HOSTS=som1.indexer:9200,som2.indexer:9200,som3.indexer:9200
+      - SOM_NODE_NAME=worker01
+      - SOM_NODE_TYPE=worker
+      - SOM_CLUSTER_BIND_ADDR=0.0.0.0
+      - SOM_CLUSTER_NODES=som.master
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=admin
+      - API_USERNAME=som-wui
+      - API_PASSWORD=MyS3cr37P450r.*-
+    volumes:
+      - worker-som-api-configuration:/var/ossec/api/configuration
+      - worker-som-etc:/var/ossec/etc
+      - worker-som-logs:/var/ossec/logs
+      - worker-som-queue:/var/ossec/queue
+      - worker-som-var-multigroups:/var/ossec/var/multigroups
+      - worker-som-active-response:/var/ossec/active-response/bin
+      - worker-som-wodles:/var/ossec/wodles
+      - ./som-certificates/root-ca.pem:/etc/filebeat/certs/root-ca.pem
+      - ./som-certificates/som.worker.pem:/etc/filebeat/certs/filebeat.pem
+      - ./som-certificates/som.worker-key.pem:/etc/filebeat/certs/filebeat-key.pem
+
+  som1.indexer:
+    image: som/som-indexer:5.0.0
+    hostname: som1.indexer
+    restart: always
+    ports:
+      - "9200:9200"
+    environment:
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+      - bootstrap.memory_lock=true
+      - network.host=som1.indexer
+      - node.name=som1.indexer
+      - cluster.initial_cluster_manager_nodes=som1.indexer,som2.indexer,som3.indexer
+      - discovery.seed_hosts=som1.indexer,som2.indexer,som3.indexer
+      - node.max_local_storage_nodes=3
+      - plugins.security.allow_default_init_securityindex=true
+      - NODES_DN=CN=som1.indexer,OU=Som,O=Som,L=California,C=US;CN=som2.indexer,OU=Som,O=Som,L=California,C=US;CN=som3.indexer,OU=Som,O=Som,L=California,C=US
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - som-indexer-data-1:/var/lib/som-indexer
+      - ./som-certificates/root-ca.pem:/usr/share/som-indexer/config/certs/root-ca.pem
+      - ./som-certificates/som1.indexer-key.pem:/usr/share/som-indexer/config/certs/indexer-key.pem
+      - ./som-certificates/som1.indexer.pem:/usr/share/som-indexer/config/certs/indexer.pem
+      - ./som-certificates/admin.pem:/usr/share/som-indexer/config/certs/admin.pem
+      - ./som-certificates/admin-key.pem:/usr/share/som-indexer/config/certs/admin-key.pem
+
+  som2.indexer:
+    image: som/som-indexer:5.0.0
+    hostname: som2.indexer
+    restart: always
+    environment:
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+      - bootstrap.memory_lock=true
+      - network.host=som2.indexer
+      - node.name=som2.indexer
+      - cluster.initial_cluster_manager_nodes=som1.indexer,som2.indexer,som3.indexer
+      - discovery.seed_hosts=som1.indexer,som2.indexer,som3.indexer
+      - node.max_local_storage_nodes=3
+      - plugins.security.allow_default_init_securityindex=true
+      - NODES_DN=CN=som1.indexer,OU=Som,O=Som,L=California,C=US;CN=som2.indexer,OU=Som,O=Som,L=California,C=US;CN=som3.indexer,OU=Som,O=Som,L=California,C=US
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - som-indexer-data-2:/var/lib/som-indexer
+      - ./som-certificates/root-ca.pem:/usr/share/som-indexer/config/certs/root-ca.pem
+      - ./som-certificates/som2.indexer-key.pem:/usr/share/som-indexer/config/certs/indexer-key.pem
+      - ./som-certificates/som2.indexer.pem:/usr/share/som-indexer/config/certs/indexer.pem
+
+  som3.indexer:
+    image: som/som-indexer:5.0.0
+    hostname: som3.indexer
+    restart: always
+    environment:
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+      - bootstrap.memory_lock=true
+      - network.host=som3.indexer
+      - node.name=som3.indexer
+      - cluster.initial_cluster_manager_nodes=som1.indexer,som2.indexer,som3.indexer
+      - discovery.seed_hosts=som1.indexer,som2.indexer,som3.indexer
+      - node.max_local_storage_nodes=3
+      - plugins.security.allow_default_init_securityindex=true
+      - NODES_DN=CN=som1.indexer,OU=Som,O=Som,L=California,C=US;CN=som2.indexer,OU=Som,O=Som,L=California,C=US;CN=som3.indexer,OU=Som,O=Som,L=California,C=US
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - som-indexer-data-3:/var/lib/som-indexer
+      - ./som-certificates/root-ca.pem:/usr/share/som-indexer/config/certs/root-ca.pem
+      - ./som-certificates/som3.indexer-key.pem:/usr/share/som-indexer/config/certs/indexer-key.pem
+      - ./som-certificates/som3.indexer.pem:/usr/share/som-indexer/config/certs/indexer.pem
+
+  som.dashboard:
+    image: som/som-dashboard:5.0.0
+    hostname: som.dashboard
+    restart: always
+    ports:
+      - 443:5601
+    environment:
+      - SERVER_PORT=5601
+      - SERVER_HOST=0.0.0.0
+      - OPENSEARCH_HOSTS=["https://som1.indexer:9200","https://som2.indexer:9200","https://som3.indexer:9200"]
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=admin
+      - SOM_API_URL=https://som.master
+      - DASHBOARD_USERNAME=kibanaserver
+      - DASHBOARD_PASSWORD=kibanaserver
+      - API_USERNAME=som-wui
+      - API_PASSWORD=MyS3cr37P450r.*-
+    volumes:
+      - ./som-certificates/som.dashboard.pem:/usr/share/som-dashboard/config/certs/som-dashboard.pem
+      - ./som-certificates/som.dashboard-key.pem:/usr/share/som-dashboard/config/certs/som-dashboard-key.pem
+      - ./som-certificates/root-ca.pem:/usr/share/som-dashboard/config/certs/root-ca.pem
+      - som-dashboard-config:/usr/share/som-dashboard/data/som/config
+      - som-dashboard-custom:/usr/share/som-dashboard/plugins/som/public/assets/custom
+    depends_on:
+      - som1.indexer
+      - som.master
+    links:
+      - som1.indexer:som1.indexer
+      - som.master:som.master
+
+  nginx:
+    image: nginx:stable
+    hostname: nginx
+    restart: always
+    ports:
+      - "1514:1514"
+    depends_on:
+      - som.master
+      - som.worker
+      - som.dashboard
+    links:
+      - som.master:som.master
+      - som.worker:som.worker
+      - som.dashboard:som.dashboard
+    volumes:
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  master-som-api-configuration:
+  master-som-etc:
+  master-som-logs:
+  master-som-queue:
+  master-som-var-multigroups:
+  master-som-active-response:
+  master-som-wodles:
+  worker-som-api-configuration:
+  worker-som-etc:
+  worker-som-logs:
+  worker-som-queue:
+  worker-som-var-multigroups:
+  worker-som-active-response:
+  worker-som-wodles:
+  som-indexer-data-1:
+  som-indexer-data-2:
+  som-indexer-data-3:
+  som-dashboard-config:
+  som-dashboard-custom:

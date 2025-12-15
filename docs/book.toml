@@ -1,0 +1,7 @@
+[book]
+title = "Som Docker Documentation"
+description = "Technical documentation for Som Docker deployment."
+authors = ["Victor Erenu"]
+multilingual = false
+src = "."
+language = "en"

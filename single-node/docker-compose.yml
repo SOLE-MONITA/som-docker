@@ -1,0 +1,108 @@
+# Som App Copyright (C) 2017, Som Inc. (License GPLv2)
+services:
+  som.manager:
+    image: som/som-manager:5.0.0
+    hostname: som.manager
+    restart: always
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 655360
+        hard: 655360
+    ports:
+      - "1514:1514"
+      - "1515:1515"
+      - "514:514/udp"
+      - "55000:55000"
+    environment:
+      - SOM_INDEXER_HOSTS=som.indexer:9200
+      - SOM_NODE_NAME=manager
+      - SOM_CLUSTER_NODES=som.manager
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=admin
+      - API_USERNAME=som-wui
+      - API_PASSWORD=MyS3cr37P450r.*-
+    volumes:
+      - som_api_configuration:/var/ossec/api/configuration
+      - som_etc:/var/ossec/etc
+      - som_logs:/var/ossec/logs
+      - som_queue:/var/ossec/queue
+      - som_var_multigroups:/var/ossec/var/multigroups
+      - som_active_response:/var/ossec/active-response/bin
+      - som_wodles:/var/ossec/wodles
+      - ./som-certificates/root-ca.pem:/etc/filebeat/certs/root-ca.pem
+      - ./som-certificates/som.manager.pem:/etc/filebeat/certs/filebeat.pem
+      - ./som-certificates/som.manager-key.pem:/etc/filebeat/certs/filebeat-key.pem
+
+  som.indexer:
+    image: som/som-indexer:5.0.0
+    hostname: som.indexer
+    restart: always
+    ports:
+      - "9200:9200"
+    environment:
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+      - bootstrap.memory_lock=true
+      - network.host=som.indexer
+      - node.name=som.indexer
+      - cluster.initial_cluster_manager_nodes=som.indexer
+      - node.max_local_storage_nodes=1
+      - plugins.security.allow_default_init_securityindex=true
+      - NODES_DN=CN=som.indexer,OU=Som,O=Som,L=California,C=US
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - som-indexer-data:/var/lib/som-indexer
+      - ./som-certificates/root-ca.pem:/usr/share/som-indexer/config/certs/root-ca.pem
+      - ./som-certificates/som.indexer-key.pem:/usr/share/som-indexer/config/certs/indexer-key.pem
+      - ./som-certificates/som.indexer.pem:/usr/share/som-indexer/config/certs/indexer.pem
+      - ./som-certificates/admin.pem:/usr/share/som-indexer/config/certs/admin.pem
+      - ./som-certificates/admin-key.pem:/usr/share/som-indexer/config/certs/admin-key.pem
+
+  som.dashboard:
+    image: som/som-dashboard:5.0.0
+    hostname: som.dashboard
+    restart: always
+    ports:
+      - 443:5601
+    environment:
+      - SERVER_PORT=5601
+      - SERVER_HOST=0.0.0.0
+      - OPENSEARCH_HOSTS=https://som.indexer:9200
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=admin
+      - SOM_API_URL=https://som.manager
+      - DASHBOARD_USERNAME=kibanaserver
+      - DASHBOARD_PASSWORD=kibanaserver
+      - API_USERNAME=som-wui
+      - API_PASSWORD=MyS3cr37P450r.*-
+    volumes:
+      - ./som-certificates/som.dashboard.pem:/usr/share/som-dashboard/config/certs/dashboard.pem
+      - ./som-certificates/som.dashboard-key.pem:/usr/share/som-dashboard/config/certs/dashboard-key.pem
+      - ./som-certificates/root-ca.pem:/usr/share/som-dashboard/config/certs/root-ca.pem
+      - som-dashboard-config:/usr/share/som-dashboard/data/som/config
+      - som-dashboard-custom:/usr/share/som-dashboard/plugins/som/public/assets/custom
+    depends_on:
+      - som.indexer
+    links:
+      - som.indexer:som.indexer
+      - som.manager:som.manager
+
+volumes:
+  som_api_configuration:
+  som_etc:
+  som_logs:
+  som_queue:
+  som_var_multigroups:
+  som_active_response:
+  som_wodles:
+  som-indexer-data:
+  som-dashboard-config:
+  som-dashboard-custom:

@@ -1,0 +1,13 @@
+*.log
+build-docker-images/artifact_urls.yml
+build-docker-images/artifacts_env.txt
+single-node/som-certificates
+single-node/som-certificates/*
+single-node/som-certificates-tool.log
+single-node/config.yml
+single-node/som-certs-tool.sh
+multi-node/som-certificates
+multi-node/som-certificates/*
+multi-node/som-certificates-tool.log
+multi-node/config.yml
+multi-node/som-certs-tool.sh

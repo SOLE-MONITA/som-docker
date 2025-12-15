@@ -1,0 +1,9 @@
+# Som App Copyright (C) 2017, Som Inc. (License GPLv2)
+services:
+  som.agent:
+    image: som/som-agent:5.0.0
+    restart: always
+    environment:
+      - SOM_MANAGER_SERVER=<SOM_MANAGER_IP>
+    volumes:
+      - ./config/som-agent-conf:/som-config-mount/etc/ossec.conf
